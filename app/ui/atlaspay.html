@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AtlasPay Payment Operations Console</title>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="atlaspay-icon-512.png" />
+<link rel="apple-touch-icon" href="atlaspay-icon-192.png" />
+<meta property="og:image" content="atlaspay-icon-512.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#080e1d;--panel:#101831;--panel2:#162043;--line:rgba(255,255,255,.08);--ink:#eaf0ff;--muted:#8d9bc0;
+  --blue:#3d7bff;--mad:#34d39e;--eur:#ffb547;--usd:#8f9bff;--rose:#ff6b7a;--glow1:rgba(91,140,255,.16);--glow2:rgba(255,181,71,.07);
+}
+[data-theme="light"]{
+  --bg:#f2f4fb;--panel:#ffffff;--panel2:#eef1fb;--line:rgba(14,21,48,.1);--ink:#0e1530;--muted:#5b6788;
+  --blue:#2a6df4;--mad:#0f9d75;--eur:#c9830a;--usd:#4a5be0;--rose:#d6384a;--glow1:rgba(59,107,240,.12);--glow2:rgba(201,131,10,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;line-height:1.45;
+  background-image:radial-gradient(900px 500px at 8% -10%,var(--glow1),transparent 60%),radial-gradient(700px 400px at 100% 0,var(--glow2),transparent 60%);background-attachment:fixed}
+.mono,.key{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:0}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--line)}
+.top-in{max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px}
+.brand .mk{width:46px;height:46px;padding:5px;object-fit:contain;background:#f5f9fd;border-radius:13px;border:1px solid var(--line)}
+.brand b .pay{color:#ffa21a;font-size:inherit}
+.brand b{font-size:18px;font-weight:800;letter-spacing:-.03em;display:block;line-height:1.1}
+.brand span{font-size:12px;color:var(--muted)}
+.right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.api{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-size:12.5px;font-weight:600;transition:border-color .15s,box-shadow .15s,background .15s}
+.api:hover{background:var(--panel2)}
+.api.active{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 28%,transparent)}
+.api.active.legacy{border-color:var(--eur);box-shadow:0 0 0 2px color-mix(in srgb,var(--eur) 28%,transparent)}
+.api i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.api.up i{background:var(--mad);box-shadow:0 0 0 4px color-mix(in srgb,var(--mad) 22%,transparent)}
+.api.down i{background:var(--rose);box-shadow:0 0 0 4px color-mix(in srgb,var(--rose) 22%,transparent)}
+.api small{font-weight:500;color:var(--muted)}
+.theme{background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600}
+.theme:hover{background:var(--panel2)}
+
+.wrap{max-width:1320px;margin:0 auto;padding:24px 28px 56px}
+
+/* Mode banner */
+.mode-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding:11px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:13px}
+.mode-bar strong{font-weight:700}
+.mode-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700}
+.mode-badge.v2{color:var(--mad);background:color-mix(in srgb,var(--mad) 14%,transparent)}
+.mode-badge.v1{color:var(--eur);background:color-mix(in srgb,var(--eur) 14%,transparent)}
+.mode-hint{color:var(--muted);font-size:12.5px}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1fr 300px;gap:18px;margin-bottom:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 24px}
+.vol-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.lbl{color:var(--muted);font-size:13px;font-weight:500}
+.vol{font-size:54px;font-weight:800;letter-spacing:-.045em;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:4px}
+.vol small{font-size:20px;font-weight:700;color:var(--muted);letter-spacing:0;margin-left:8px}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--mad);background:color-mix(in srgb,var(--mad) 12%,transparent);padding:5px 11px;border-radius:999px}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mad)}
+#chart{width:100%;height:150px;display:block;margin-top:14px}
+.side{display:grid;gap:18px}
+.side .tile{padding:16px 20px;display:flex;flex-direction:column;justify-content:center}
+.side b{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.side .ok{color:var(--mad)}
+.side .off{color:var(--rose)}
+
+/* Layout */
+.main{display:grid;grid-template-columns:390px 1fr;gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;margin-bottom:18px;overflow:hidden}
+.ph{padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ph h2{font-size:16px;font-weight:700;letter-spacing:-.015em}
+.ph p{font-size:12.5px;color:var(--muted)}
+.pb{padding:0 22px 22px}
+
+/* Live payment card */
+.paycard{position:relative;border-radius:18px;padding:18px 20px;margin-bottom:18px;color:#fff;overflow:hidden;
+  background:linear-gradient(135deg,#2a6df4 0%,#1d4fb5 52%,#10284e 100%);box-shadow:0 18px 40px -18px rgba(42,109,244,.7);transition:background .25s,box-shadow .25s}
+.paycard.v1{background:linear-gradient(135deg,#b56c0d 0%,#824808 55%,#3b2004 100%);box-shadow:0 18px 40px -18px rgba(201,131,10,.65)}
+.paycard::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 1px,transparent 1px 16px),repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 1px,transparent 1px 16px);
+  -webkit-mask-image:linear-gradient(120deg,transparent 20%,#000);mask-image:linear-gradient(120deg,transparent 20%,#000)}
+.paycard>*{position:relative}
+.pc-top,.pc-bot{display:flex;justify-content:space-between;gap:12px}
+.pc-top{font-weight:700;font-size:13px;opacity:.92}
+.pc-amt{font-size:38px;font-weight:800;letter-spacing:-.04em;margin:20px 0 22px;font-variant-numeric:tabular-nums;word-break:break-all}
+.pc-bot small{display:block;font-size:11.5px;opacity:.7}
+.pc-bot b{font-size:13px;font-weight:600}
+.pc-bot div:last-child{text-align:right}
+
+/* Form */
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:13px}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--panel2);color:var(--ink)}
+input:disabled,select:disabled{opacity:.48;cursor:not-allowed}
+select option{background:var(--panel);color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
+.slip{display:grid;gap:6px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;margin:2px 0 16px;font-size:13px}
+.slip div{display:flex;justify-content:space-between}
+.slip span{color:var(--muted)}
+.slip strong{font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:10px}
+.primary{flex:1;background:var(--blue);color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;transition:filter .15s,transform .05s}
+.primary:hover{filter:brightness(1.1)}
+.primary:active{transform:translateY(1px)}
+.primary:disabled{opacity:.6;cursor:wait}
+.ghost{background:var(--panel2);color:var(--ink);padding:12px 16px;border-radius:12px;font-weight:600;border:1px solid var(--line)}
+.ghost:hover{filter:brightness(1.15)}
+.ghost:disabled{opacity:.45;cursor:not-allowed}
+
+/* Tables */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:4px;background:var(--panel2);padding:4px;border-radius:999px}
+.chip{background:transparent;color:var(--muted);padding:5px 13px;border-radius:999px;font-size:12.5px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.search{width:190px;border-radius:999px;padding:7px 14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 22px;font-size:12px;font-weight:600;color:var(--muted);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 55%,transparent)}
+td{padding:12px 22px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:color-mix(in srgb,var(--panel2) 60%,transparent)}
+th.r,td.r{text-align:right}
+.amt{font-weight:700;font-variant-numeric:tabular-nums}
+.amt small{font-weight:500;color:var(--muted);margin-left:5px}
+.cc{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;margin-right:10px;vertical-align:middle;font-size:11px;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--mad);background:color-mix(in srgb,var(--mad) 14%,transparent)}
+.kchip{background:var(--panel2);color:var(--muted);padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
+.kchip:hover{color:var(--ink)}
+.empty{text-align:center;color:var(--muted);padding:34px}
+.foot{max-width:1320px;margin:0 auto;padding:0 28px 40px;display:flex;align-items:center;gap:16px;color:var(--muted);font-size:12.5px;flex-wrap:wrap}
+.foot img{height:68px;width:auto;background:#f5f9fd;padding:8px 14px;border-radius:14px}
+.fresh td{animation:fresh 1.8s ease-out}
+@keyframes fresh{from{background:color-mix(in srgb,var(--blue) 24%,transparent)}to{background:transparent}}
+
+/* Toast */
+.toast{position:fixed;right:22px;bottom:22px;max-width:400px;padding:14px 16px 14px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c,var(--blue));box-shadow:0 18px 40px -12px rgba(0,0,0,.5);font-size:13px;transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s;z-index:10}
+.toast.show{transform:none;opacity:1}
+.toast.ok{--c:var(--mad)}.toast.warn{--c:var(--eur)}.toast.err{--c:var(--rose)}
+
+@media(max-width:1000px){.hero,.main{grid-template-columns:1fr}.side{grid-template-columns:repeat(3,1fr)}.vol{font-size:42px}}
+@media(max-width:640px){.top-in,.wrap{padding-left:16px;padding-right:16px}.side{grid-template-columns:1fr}.search{width:100%}th,td{padding-left:14px;padding-right:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    <img class="mk" alt="AtlasPay logo" src="atlaspay-mark.png" />
+    <div><b>Atlas<span class="pay">Pay</span></b><span>Digital payments console</span></div>
+  </div>
+  <div class="right">
+    <button id="v1Pill" class="api legacy" type="button" onclick="setApiMode('v1')" title="Switch console to Legacy V1 API (:8001)"><i></i>Legacy API <small>:8001</small></button>
+    <button id="v2Pill" class="api active" type="button" onclick="setApiMode('v2')" title="Switch console to Current V2 API (:8002)"><i></i>Current API <small>:8002</small></button>
+    <button class="theme" id="theme" aria-label="Switch theme">Light mode</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="mode-bar">
+    <div>
+      <span id="modeBadge" class="mode-badge v2">V2 · CURRENT</span>
+      <strong id="modeTitle" style="margin-left:8px">Zero-Downtime Upgraded Schema</strong>
+    </div>
+    <span id="modeHint" class="mode-hint">Click the Legacy API (:8001) or Current API (:8002) pill above to compare V1 vs V2 live.</span>
+  </div>
+
+  <section class="hero">
+    <div class="tile">
+      <div class="vol-top">
+        <div>
+          <div class="lbl">Recent volume</div>
+          <div class="vol"><span id="kpiVolume">0</span><small>MAD</small></div>
+        </div>
+        <span class="live">Live, every 5 s</span>
+      </div>
+      <svg id="chart" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Amount of the last 20 transactions in MAD">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)" stop-opacity=".35"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>
+        <g stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"><line x1="0" x2="600" y1="40" y2="40"/><line x1="0" x2="600" y1="80" y2="80"/><line x1="0" x2="600" y1="120" y2="120"/></g>
+        <g id="plot"></g>
+      </svg>
+      <div class="lbl" id="chartLbl" style="margin-top:6px">Last 20 transactions, converted to MAD</div>
+    </div>
+    <div class="side">
+      <div class="tile"><span class="lbl">Active wallets</span><b id="kpiAccounts">1,000</b></div>
+      <div class="tile"><span class="lbl">Currencies</span><b id="kpiCurrencies">MAD, EUR, USD</b></div>
+      <div class="tile"><span class="lbl">Duplicate protection</span><b id="kpiDup" class="ok">On</b></div>
+    </div>
+  </section>
+
+  <section class="main">
+    <div>
+      <div class="panel">
+        <div class="ph"><div><h2>New transfer</h2><p id="formSubtitle">Sent through the current V2 API (:8002)</p></div></div>
+        <div class="pb">
+          <div class="paycard" id="paycard" aria-hidden="true">
+            <div class="pc-top"><span>Atlas<b style="color:#ffb547;font-weight:700">Pay</b> <span id="pcMode">V2 transfer</span></span><span id="pcCur">EUR</span></div>
+            <div class="pc-amt" id="pcAmt">25.50 EUR</div>
+            <div class="pc-bot"><div><small>Route</small><b id="pcRoute">#1 → #2</b></div><div><small>Key</small><b id="pcKey" class="mono"></b></div></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="sender">Sender ID</label><input id="sender" type="number" min="1" value="1" oninput="updatePreview()" /></div>
+            <div class="field"><label for="receiver">Receiver ID</label><input id="receiver" type="number" min="1" value="2" oninput="updatePreview()" /></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="amount">Amount</label><input id="amount" type="number" step="0.01" min="0.01" value="25.50" oninput="updatePreview()" /></div>
+            <div class="field"><label for="currency">Currency</label>
+              <select id="currency" onchange="updatePreview()">
+                <option value="MAD">MAD (dirham)</option>
+                <option value="EUR" selected>EUR (euro)</option>
+                <option value="USD">USD (dollar)</option>
+              </select></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="fee">Fee</label><input id="fee" type="number" step="0.01" min="0" value="1.50" oninput="updatePreview()" /></div>
+            <div class="field"><label for="idemKey">Idempotency key</label><input id="idemKey" type="text" class="key" oninput="updatePreview()" /></div>
+          </div>
+          <div class="slip">
+            <div><span>Stored in database</span><strong id="previewMinor">2550 minor units</strong></div>
+            <div><span>Total debit</span><strong id="previewMad">291.60 MAD</strong></div>
+          </div>
+          <div class="btns">
+            <button id="sendBtn" class="primary" onclick="sendPayment()">Send payment</button>
+            <button id="newKeyBtn" class="ghost" onclick="newKey()" title="Generate a fresh key">New key</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><h2>Wallets</h2><p>First 8</p></div>
+        <div class="scroll"><table>
+          <thead><tr><th>ID</th><th>Account holder</th><th class="r">Balance (MAD)</th></tr></thead>
+          <tbody id="accountsBody"><tr><td colspan="3" class="empty">Loading wallets…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">
+        <div><h2>Transactions ledger</h2><p id="ledgerSubtitle">Newest first (V2 schema). Click a key to copy it.</p></div>
+        <div class="tools">
+          <div class="chips" id="chips">
+            <button class="chip" data-c="" aria-pressed="true">All</button>
+            <button class="chip" data-c="MAD" aria-pressed="false">MAD</button>
+            <button class="chip" data-c="EUR" aria-pressed="false">EUR</button>
+            <button class="chip" data-c="USD" aria-pressed="false">USD</button>
+          </div>
+          <input id="search" class="search" type="search" placeholder="Search ID or key" aria-label="Search transactions" oninput="renderTx()" />
+        </div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>TX</th><th>Route</th><th>Amount</th><th class="r">Fee</th><th>Status</th><th>Idempotency key</th><th>Time</th></tr></thead>
+        <tbody id="txBody"><tr><td colspan="7" class="empty">Loading transactions…</td></tr></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+<footer class="foot"><img src="atlaspay-logo-full.png" alt="AtlasPay digital payments" /><span>Oracle Free · Low-downtime migration console (V1 :8001 vs V2 :8002)</span></footer>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+const V1 = "http://127.0.0.1:8001";
+const V2 = "http://127.0.0.1:8002";
+const FX = { MAD: 1.0, EUR: 10.8, USD: 10.0 };
+const CV = { MAD: "var(--mad)", EUR: "var(--eur)", USD: "var(--usd)" };
+const SYM = { MAD: "DH", EUR: "€", USD: "$" };
+
+let activeApi = "v2";
+let cachedTx = [], curFilter = "", seen = null, fresh = new Set(), toastTimer;
+
+const $ = id => document.getElementById(id);
+const apiUrl = () => (activeApi === "v1" ? V1 : V2);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const money = n => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const madValue = t =>
+  t.amount_minor != null
+    ? (t.amount_minor / 100) * (FX[(t.currency_code || "MAD").trim()] || 1)
+    : Number(t.amount || 0);
+
+function toast(type, msg) {
+  const t = $("toast"); t.className = "toast show " + type; t.textContent = msg;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 6500);
+}
+
+function newKey() {
+  $("idemKey").value = "pay-" + Math.random().toString(36).slice(2, 10);
+  updatePreview();
+}
+
+function setApiMode(mode) {
+  activeApi = mode;
+  const isV1 = mode === "v1";
+  seen = null;
+
+  $("v1Pill").classList.toggle("active", isV1);
+  $("v2Pill").classList.toggle("active", !isV1);
+  $("paycard").classList.toggle("v1", isV1);
+
+  $("currency").disabled = isV1;
+  $("fee").disabled = isV1;
+  $("idemKey").disabled = isV1;
+  $("newKeyBtn").disabled = isV1;
+  if (isV1) $("currency").value = "MAD";
+
+  $("modeBadge").className = "mode-badge " + mode;
+  $("modeBadge").textContent = isV1 ? "V1 · LEGACY" : "V2 · CURRENT";
+  $("modeTitle").textContent = isV1
+    ? "Legacy Schema (MAD decimal only, no fees, no idempotency)"
+    : "Zero-Downtime Upgraded Schema (minor units, FX, fees, idempotency)";
+  $("formSubtitle").textContent = isV1
+    ? "Sent through the legacy V1 API (:8001)"
+    : "Sent through the current V2 API (:8002)";
+  $("ledgerSubtitle").textContent = isV1
+    ? "Newest first (V1 legacy schema — amount only)."
+    : "Newest first (V2 schema). Click a key to copy it.";
+  $("chartLbl").textContent = isV1
+    ? "Last 20 transactions (V1 MAD amount)"
+    : "Last 20 transactions, converted to MAD";
+  $("kpiCurrencies").textContent = isV1 ? "MAD only" : "MAD, EUR, USD";
+  $("kpiDup").textContent = isV1 ? "Off" : "On";
+  $("kpiDup").className = isV1 ? "off" : "ok";
+  $("pcMode").textContent = isV1 ? "V1 legacy" : "V2 transfer";
+
+  updatePreview();
+  refresh();
+}
+
+function updatePreview() {
+  const isV1 = activeApi === "v1";
+  const amount = parseFloat($("amount").value) || 0;
+  const fee = isV1 ? 0 : (parseFloat($("fee").value) || 0);
+  const cur = isV1 ? "MAD" : $("currency").value;
+
+  if (isV1) {
+    $("previewMinor").textContent = `${money(amount)} MAD (legacy float)`;
+    $("previewMad").textContent = `${money(amount)} MAD`;
+    $("pcKey").textContent = "N/A (V1)";
+  } else {
+    $("previewMinor").textContent = `${Math.round(amount * 100)} minor units`;
+    $("previewMad").textContent = `${money((amount + fee) * (FX[cur] || 1))} MAD`;
+    $("pcKey").textContent = $("idemKey").value;
+  }
+  $("pcAmt").textContent = `${money(amount)} ${cur}`;
+  $("pcCur").textContent = cur;
+  $("pcRoute").textContent = `#${$("sender").value || "?"} → #${$("receiver").value || "?"}`;
+}
+
+function countTo(el, to) {
+  const from = parseFloat(el.dataset.v) || 0; el.dataset.v = to;
+  const fmt = v => Math.round(v).toLocaleString("en-US");
+  if (reduced || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  (function step(now) {
+    const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+async function checkHealth(url, id) {
+  try {
+    const r = await fetch(`${url}/health`);
+    if (!r.ok) throw 0;
+    $(id).classList.remove("down");
+    $(id).classList.add("up");
+  } catch {
+    $(id).classList.remove("up");
+    $(id).classList.add("down");
+  }
+}
+
+async function loadAccounts() {
+  const res = await fetch(`${apiUrl()}/accounts?limit=8`);
+  if (!res.ok) throw new Error("accounts");
+  const data = await res.json();
+  $("accountsBody").innerHTML = data.map(a => `
+    <tr><td class="mono">#${esc(a.account_id)}</td><td>${esc(a.full_name)}</td><td class="r amt">${money(a.balance)}</td></tr>`).join("");
+}
+
+function drawChart() {
+  const d = cachedTx.slice().reverse();
+  if (d.length < 2) { $("plot").innerHTML = ""; return; }
+  const vals = d.map(madValue), max = Math.max(...vals) * 1.15 || 1, W = 600, H = 160, step = W / (d.length - 1);
+  const pts = vals.map((v, i) => [i * step, H - (v / max) * (H - 14) - 4]);
+  let p = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const mx = (pts[i - 1][0] + pts[i][0]) / 2;
+    p += ` C${mx},${pts[i - 1][1]} ${mx},${pts[i][1]} ${pts[i][0]},${pts[i][1]}`;
+  }
+  $("plot").innerHTML = `<path d="${p} L${W},${H} L0,${H} Z" fill="url(#g)"/><path d="${p}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+}
+
+function renderTx() {
+  const q = $("search").value.trim().toLowerCase();
+  const rows = cachedTx.filter(t => {
+    const cur = (t.currency_code || "MAD").trim();
+    return (!curFilter || cur === curFilter) &&
+      (!q || String(t.tx_id).includes(q) || (t.idempotency_key || "").toLowerCase().includes(q) || cur.toLowerCase().includes(q));
+  });
+  if (!rows.length) {
+    $("txBody").innerHTML = `<tr><td colspan="7" class="empty">No transactions match. Clear the search or pick another currency.</td></tr>`;
+    return;
+  }
+  $("txBody").innerHTML = rows.map(t => {
+    const cur = (t.currency_code || "MAD").trim();
+    const amt = t.amount_minor != null ? t.amount_minor / 100 : Number(t.amount || 0);
+    const fee = t.fee_minor != null ? (t.fee_minor / 100).toFixed(2) : "—";
+    const k = t.idempotency_key || "";
+    return `
+      <tr class="${fresh.has(t.tx_id) ? "fresh" : ""}">
+        <td class="mono">#${esc(t.tx_id)}</td>
+        <td class="mono">${esc(t.sender_id)} → ${esc(t.receiver_id)}</td>
+        <td class="amt"><span class="cc" style="--c:${CV[cur] || CV.MAD}">${SYM[cur] || esc(cur)}</span>${amt.toFixed(2)}<small>${esc(cur)}</small></td>
+        <td class="r mono">${fee}</td>
+        <td><span class="pill">${esc(t.status)}</span></td>
+        <td>${k ? `<button class="kchip mono" data-k="${esc(k)}" title="Copy key">${esc(k)}</button>` : "—"}</td>
+        <td class="mono">${esc(String(t.created_at || "").slice(11, 19))}</td>
+      </tr>`;
+  }).join("");
+}
+
+async function loadTransactions() {
+  const res = await fetch(`${apiUrl()}/transactions?limit=20`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    cachedTx = [];
+    drawChart();
+    $("txBody").innerHTML = `<tr><td colspan="7" class="empty">${esc(err.detail || `API ${activeApi.toUpperCase()} returned HTTP ${res.status}`)}</td></tr>`;
+    countTo($("kpiVolume"), 0);
+    return;
+  }
+  cachedTx = await res.json();
+  const ids = new Set(cachedTx.map(t => t.tx_id));
+  fresh = seen ? new Set([...ids].filter(i => !seen.has(i))) : new Set();
+  seen = ids;
+  countTo($("kpiVolume"), cachedTx.reduce((s, t) => s + madValue(t), 0));
+  drawChart();
+  renderTx();
+}
+
+async function sendPayment() {
+  const isV1 = activeApi === "v1";
+  const amountVal = parseFloat($("amount").value);
+  const feeVal = parseFloat($("fee").value) || 0;
+  if (!amountVal || amountVal <= 0) { toast("err", "Enter an amount greater than 0."); return; }
+
+  const payload = isV1
+    ? {
+        sender_id: parseInt($("sender").value, 10),
+        receiver_id: parseInt($("receiver").value, 10),
+        amount: amountVal,
+      }
+    : {
+        sender_id: parseInt($("sender").value, 10),
+        receiver_id: parseInt($("receiver").value, 10),
+        amount_minor: Math.round(amountVal * 100),
+        currency_code: $("currency").value,
+        fee_minor: Math.round(feeVal * 100),
+        idempotency_key: $("idemKey").value.trim(),
+      };
+
+  const btn = $("sendBtn"); btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    const res = await fetch(`${apiUrl()}/transactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast("err", `Payment rejected (${activeApi.toUpperCase()}): ${data.detail || "HTTP " + res.status}`);
+      return;
+    }
+    if (isV1) {
+      toast("ok", `V1 Payment sent. TX #${data.tx_id}: ${amountVal.toFixed(2)} MAD (legacy float, no duplicate protection).`);
+    } else if (data.duplicate) {
+      toast("warn", `Duplicate blocked. Key ${payload.idempotency_key} already created TX #${data.tx_id}, so nobody was charged twice.`);
+    } else {
+      toast("ok", `Payment sent. TX #${data.tx_id}: ${(payload.amount_minor / 100).toFixed(2)} ${payload.currency_code}, saved as ${payload.amount_minor} minor units.`);
+    }
+    await refresh();
+  } catch {
+    toast("err", `Can't reach ${activeApi.toUpperCase()} API at ${apiUrl()}. Make sure uvicorn is running and CORS is enabled in main.py.`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send payment";
+  }
+}
+
+async function refresh() {
+  await Promise.all([
+    checkHealth(V1, "v1Pill"),
+    checkHealth(V2, "v2Pill"),
+    loadAccounts().catch(() => {}),
+    loadTransactions().catch(() => {
+      cachedTx = [];
+      drawChart();
+      $("txBody").innerHTML = `<tr><td colspan="7" class="empty">Can't reach ${activeApi.toUpperCase()} API (${esc(apiUrl())}). Check uvicorn &amp; CORS.</td></tr>`;
+    }),
+  ]);
+}
+
+$("chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  curFilter = b.dataset.c;
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b));
+  renderTx();
+});
+$("txBody").addEventListener("click", e => {
+  const k = e.target.closest("[data-k]"); if (!k) return;
+  navigator.clipboard?.writeText(k.dataset.k).then(() => toast("ok", "Key copied.")).catch(() => {});
+});
+$("theme").addEventListener("click", () => {
+  const r = document.documentElement, light = r.dataset.theme !== "light";
+  r.dataset.theme = light ? "light" : "dark";
+  $("theme").textContent = light ? "Dark mode" : "Light mode";
+});
+
+newKey();
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
